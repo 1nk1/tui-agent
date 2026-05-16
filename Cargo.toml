@@ -1,0 +1,66 @@
+[package]
+name = "agent-orchestrator"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "ao"
+path = "src/main.rs"
+
+[features]
+default = []
+# voice: `cargo build --features voice` (requires whisper.cpp + cpal)
+voice = ["cpal", "hound"]
+
+[dependencies]
+# TUI
+ratatui = "0.29"
+crossterm = "0.28"
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec", "io"] }
+futures = "0.3"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+# Database
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+# Subprocess (tokio::process is built into tokio with full features)
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+
+# Channels
+flume = "0.11"
+
+# Async traits
+async-trait = "0.1"
+
+# Dirs / paths
+dirs = "5"
+
+# HTTP — MCP SSE + Whisper API fallback
+reqwest = { version = "0.12", features = ["json", "stream"] }
+
+# Web server (HTTP API + WebSocket)
+axum = { version = "0.8", features = ["ws", "macros"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["fs", "cors"] }
+
+# System calls (SIGTERM)
+libc = "0.2"
+
+# Voice (optional)
+cpal = { version = "0.15", optional = true }
+hound = { version = "3.5", optional = true }

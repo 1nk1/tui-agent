@@ -1,0 +1,16 @@
+# Agent Orchestrator — Docker config
+# Paths are fixed to Docker volume layout.
+# Secrets (API key) go into docker-compose.yml or .env
+
+[claude]
+binary          = "claude"
+default_model   = "claude-sonnet-4-6"
+max_parallel    = 4
+timeout_secs    = 1800
+
+[orchestrator]
+db_path         = "/data/tasks.db"
+skills_dir      = "/root/.claude/skills"
+agents_config   = "/config/agents.toml"
+mcp_config      = "/root/.claude/mcp.json"
+workspace_dir   = "/data/workspaces"

@@ -1,0 +1,6 @@
+/target
+.env
+.claude/
+*.log
+web-ui/node_modules/
+web-ui/dist/

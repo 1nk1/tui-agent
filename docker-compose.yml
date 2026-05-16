@@ -1,0 +1,101 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────
+#  Agent Orchestrator — Docker Compose stack
+#
+#  Quick start:
+#    cp .env.example .env   # fill in ANTHROPIC_API_KEY
+#    docker compose up --build -d
+#    docker attach ao        # открыть TUI (Ctrl-P Ctrl-Q — отключиться, не убивая)
+#
+#  Web dashboard: http://localhost:7700
+# ─────────────────────────────────────────────
+
+services:
+
+  # ── Main TUI orchestrator ──────────────────
+  ao:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agent-orchestrator:latest
+    container_name: ao
+
+    # TUI requires interactive terminal
+    stdin_open: true
+    tty: true
+
+    restart: unless-stopped
+
+    ports:
+      - "7700:7700"       # Web dashboard
+
+    volumes:
+      # Claude Code auth + MCP config (read-only for safety)
+      - type: bind
+        source: ${HOME}/.claude
+        target: /root/.claude
+
+      # agents.toml (project-local, overrides docker/config.toml default)
+      - type: bind
+        source: ./config/agents.toml
+        target: /config/agents.toml
+        read_only: true
+
+      # Persistent SQLite DB + workspaces
+      - ao-data:/data
+
+      # Optional: Forge binary (comment out if not using Forge)
+      # - type: bind
+      #   source: ${HOME}/.local/bin/forge
+      #   target: /usr/local/bin/forge
+      #   read_only: true
+
+    environment:
+      # Required: your Anthropic API key
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+
+      # Web server
+      AO_BIND: "0.0.0.0"
+      AO_PORT: "7700"
+      AO_STATIC_DIR: "/app/web-ui/dist"
+
+      # Terminal colors
+      TERM: xterm-256color
+      COLORTERM: truecolor
+
+    # Reach ClaudeFlow SSH tunnel running on the host
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    networks:
+      - ao-net
+
+    depends_on:
+      sequential-thinking:
+        condition: service_started
+
+  # ── MCP: Sequential Thinking ───────────────
+  # SSE MCP server on port 8001
+  # Add to mcp.json: { "sequential-thinking": { "url": "http://sequential-thinking:8001/sse" } }
+  sequential-thinking:
+    image: node:22-alpine
+    container_name: mcp-sequential-thinking
+    command: >
+      sh -c "npx -y @modelcontextprotocol/server-sequential-thinking --port 8001"
+    restart: unless-stopped
+    networks:
+      - ao-net
+    # Expose to host for debugging
+    ports:
+      - "8001:8001"
+
+# ─────────────────────────────────────────────
+volumes:
+  ao-data:
+    name: ao-data
+
+networks:
+  ao-net:
+    name: ao-net
+    driver: bridge
